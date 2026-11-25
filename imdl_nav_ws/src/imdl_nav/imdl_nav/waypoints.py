@@ -44,4 +44,4 @@ def main():
         node.cancel()
     finally:
         node.destroy_node()
-        rclpy.try_shutdown()
+        rclpy.try_shutdown()   

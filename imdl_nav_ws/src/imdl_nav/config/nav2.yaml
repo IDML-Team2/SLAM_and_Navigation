@@ -202,7 +202,6 @@ controller_server:
       plugin: nav2_controller::SimpleProgressChecker
       required_movement_radius: 0.10
       movement_time_allowance: 15.0
-
     # When is the goal reached?
     goal_checker_plugins: [general_goal_checker]
     general_goal_checker:
