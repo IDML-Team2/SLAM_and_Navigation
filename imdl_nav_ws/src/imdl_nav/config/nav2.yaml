@@ -98,7 +98,7 @@ global_costmap:
         plugin: nav2_costmap_2d::ObstacleLayer   # beams can't clear low obstacles below the lidar
         observation_sources: camera
         camera:                  # RealSense point cloud
-          topic: /camera/camera/depth/color/points   # TODO: check with: ros2 topic list | grep points
+          topic: /cube_positions/local_cloud  # TODO: check with: ros2 topic list | grep points
           data_type: PointCloud2
           marking: true
           clearing: true
