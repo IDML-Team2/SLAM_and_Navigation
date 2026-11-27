@@ -49,7 +49,7 @@ camera:                     # RealSense; remove this section if no camera is mou
 
 robot:
   radius_cm: 17.1           # Create3 body: 34.2 cm diameter
-  footprint_cm: []          # OPTIONAL: outline of the robot, if parts stick out of the
+  footprint_cm: [[28, 17], [28, -17], [-17, -17], [-17, 17]]  # OPTIONAL: outline of the robot, if parts stick out of the
                             # circle (e.g. a larger top plate). Corner points (x, y) in cm,
                             # going around the robot. If set, radius_cm is not used. Example:
                             #   footprint_cm: [[22, 15], [22, -15], [-17, -15], [-17, 15]]
