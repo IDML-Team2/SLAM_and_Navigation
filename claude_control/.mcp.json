@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "robot": {
+      "command": "python3",
+      "args": ["robot_mcp.py"]
+    }
+  }
+}

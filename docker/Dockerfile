@@ -24,7 +24,14 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     jupyter-notebook \
     git \
     rsync \
+    python3-pip \
+    curl \
  && rm -rf /var/lib/apt/lists/*
+
+# Claude control (../claude_control): MCP SDK + Claude Code CLI
+RUN pip3 install --no-cache-dir "mcp>=2" \
+ && curl -fsSL https://claude.ai/install.sh | bash
+ENV PATH="/root/.local/bin:${PATH}"
 
 COPY bashrc_ros.sh /etc/imdl_bashrc.sh
 RUN echo "source /etc/imdl_bashrc.sh" >> /root/.bashrc
