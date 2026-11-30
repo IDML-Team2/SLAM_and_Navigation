@@ -101,7 +101,7 @@ class RobotNode(Node):
             PoseWithCovarianceStamped, AMCL_POSE_TOPIC, self.on_amcl_pose,
             QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL))
 
-        self.active_goals = set()   # goal handles that stop() must cancel
+        self.active_goals = {} 
         self.lock = threading.Lock()
 
     def on_amcl_pose(self, msg):
@@ -170,7 +170,7 @@ async def run_action(client, goal, timeout_s, name):
         return f'{name}: failed – goal rejected'
 
     with node.lock:
-        node.active_goals.add(handle)
+        node.active_goals[id(handle)]=handle
     try:
         result_future = handle.get_result_async()
         if not await wait_future(result_future, timeout_s):
@@ -181,7 +181,7 @@ async def run_action(client, goal, timeout_s, name):
         return f'{name}: {STATUS_TEXT.get(status, f"ended with status {status}")}'
     finally:
         with node.lock:
-            node.active_goals.discard(handle)
+            node.active_goals.pop(id(handle),None)
 
 
 def make_pose(x, y, yaw):
@@ -280,7 +280,7 @@ async def wait(seconds: float) -> str:
 async def stop() -> str:
     """Cancel all active goals and publish a zero velocity."""
     with node.lock:
-        handles = list(node.active_goals)
+        handles = list(node.active_goals.values())
     for handle in handles:
         await wait_future(handle.cancel_goal_async(), 3.0)
     # Also cancel goals started elsewhere (e.g. RViz). Every action has a
