@@ -49,7 +49,12 @@ camera:                     # RealSense; remove this section if no camera is mou
 
 robot:
   radius_cm: 17.1           # Create3 body: 34.2 cm diameter
-  footprint_cm: [[28, 17], [28, -17], [-17, -17], [-17, 17]]  # OPTIONAL: outline of the robot, if parts stick out of the
+  # Round body (12-sided, just outside the 17.1 cm circle) + camera nose in front
+  # (camera at x=26, y=4.75: nose x up to 28, y 0...10)
+  footprint_cm: [[17.7, 0], [28, 0], [28, 10], [14.2, 10], [8.9, 15.3], [0, 17.7],
+                 [-8.9, 15.3], [-15.3, 8.9], [-17.7, 0], [-15.3, -8.9], [-8.9, -15.3],
+                 [0, -17.7], [8.9, -15.3], [15.3, -8.9]]
+                            # OPTIONAL: outline of the robot, if parts stick out of the
                             # circle (e.g. a larger top plate). Corner points (x, y) in cm,
                             # going around the robot. If set, radius_cm is not used. Example:
                             #   footprint_cm: [[22, 15], [22, -15], [-17, -15], [-17, 15]]
@@ -59,11 +64,11 @@ navigation:
   # How close may the robot drive past obstacles? (The robot center never comes
   # closer than radius + safety margin; these two values decide how much it
   # tries to keep MORE distance.)
-  inflation_cm: 36         # obstacles "cost" something up to this distance from them;
+  inflation_cm: 45          # obstacles "cost" something up to this distance from them;
                             # the planner keeps the robot away from walls within this zone.
                             # Must be larger than the robot radius (+ safety margin).
                             # Smaller = robot drives closer to walls / through narrower gaps.
-  cost_scaling_factor: 16   # how fast the cost falls off with distance (typical 3...20).
+  cost_scaling_factor: 5    # how fast the cost falls off with distance (typical 3...20).
                             # Larger = cost near obstacles is lower = robot drives closer.
   path_keep_away: 1.0       # how strongly the PLANNER avoids paths near obstacles
                             # (typical 1...3). Smaller = shorter paths closer to walls.
