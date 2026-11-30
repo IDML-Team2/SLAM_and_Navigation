@@ -13,6 +13,10 @@ if [[ "${1:-}" == "--sim" ]]; then
     shift
 fi
 
+if [[ ! -f /opt/ros/humble/setup.bash ]]; then
+    echo "ROS 2 Humble not found. Run this on the Jetson/desktop, or in the Docker container (docker/run.sh)." >&2
+    exit 1
+fi
 source /opt/ros/humble/setup.bash
 
 # Workspace: next to this folder (native), or /nav_ws (Docker container)
@@ -25,6 +29,12 @@ done
 
 # Must match the Jetson and the Create3
 export ROS_DOMAIN_ID="${ROS_DOMAIN_ID:-2}"
+
+export PATH="${HOME}/.local/bin:${PATH}"   # where the Claude Code installer puts it
+if ! command -v claude >/dev/null; then
+    echo "Claude Code CLI not found. Install it: curl -fsSL https://claude.ai/install.sh | bash" >&2
+    exit 1
+fi
 
 cd "${DIR}"
 exec claude "$@"

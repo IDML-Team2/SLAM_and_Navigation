@@ -9,6 +9,8 @@ the simulator. Rules for Claude are in [CLAUDE.md](CLAUDE.md).
 **Native Humble (Jetson or desktop):**
 
 ```bash
+git fetch && git checkout feature/claude-control    # until it is merged
+cd claude_control
 pip install "mcp>=2"                                # Python >= 3.10 (Humble: 3.10)
 curl -fsSL https://claude.ai/install.sh | bash   # Claude Code, if not installed
 chmod +x start.sh
