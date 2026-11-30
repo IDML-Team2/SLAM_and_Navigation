@@ -59,7 +59,7 @@ navigation:
   # How close may the robot drive past obstacles? (The robot center never comes
   # closer than radius + safety margin; these two values decide how much it
   # tries to keep MORE distance.)
-  inflation_cm: 30          # obstacles "cost" something up to this distance from them;
+  inflation_cm: 36         # obstacles "cost" something up to this distance from them;
                             # the planner keeps the robot away from walls within this zone.
                             # Must be larger than the robot radius (+ safety margin).
                             # Smaller = robot drives closer to walls / through narrower gaps.
