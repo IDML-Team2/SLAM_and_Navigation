@@ -129,7 +129,8 @@ rclpy.init()
 node = RobotNode()
 executor = MultiThreadedExecutor()
 executor.add_node(node)
-threading.Thread(target=executor.spin, daemon=True).start()
+spin_thread = threading.Thread(target=executor.spin, daemon=True)
+spin_thread.start()
 
 
 # ---------------------------------------------------------------------------
@@ -329,6 +330,6 @@ if __name__ == '__main__':
     try:
         mcp.run()   # stdio
     finally:
-        executor.shutdown()
-        node.destroy_node()
+        # Stop ROS first, so the spin thread ends before Python exits
         rclpy.try_shutdown()
+        spin_thread.join(timeout=2.0)

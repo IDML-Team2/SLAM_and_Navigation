@@ -32,20 +32,26 @@ the robot must be localized in RViz. Keep a hand near the robot's power button o
    source /opt/ros/humble/setup.bash
    ros2 action list | grep -E "navigate_to_pose|spin"   # both must be listed
    ```
-2. Use the MCP Inspector to call each tool by hand (needs Node.js, or use the Docker container):
+2. Call each tool by hand with `call_tool.py`. It talks to `robot_mcp.py` the same way Claude does:
    ```bash
-   npx @modelcontextprotocol/inspector python3 robot_mcp.py
-   # in the container / sim:  USE_SIM_TIME=true npx @modelcontextprotocol/inspector python3 robot_mcp.py
+   python3 call_tool.py                       # list the tools
+   python3 call_tool.py get_pose              # should match the robot in RViz
+   python3 call_tool.py rotate '{"angle_rad": 0.5}'                 # small turn left
+   python3 call_tool.py drive '{"distance_m": 0.3}'                 # 30 cm forward
+   python3 call_tool.py drive '{"distance_m": -0.3}'                # must be refused
+   python3 call_tool.py go_to '{"x": 0.5, "y": 0.0}'                # free spot close by
+   python3 call_tool.py go_to '{"x": 3.0, "y": 0.0, "timeout_s": 3}'  # must return timeout, goal canceled in RViz
+   python3 call_tool.py save_place '{"name": "test"}'
+   python3 call_tool.py list_places
+   python3 call_tool.py go_to_place '{"name": "test"}'
+   python3 call_tool.py wait '{"seconds": 2}'
    ```
-   Then try them in this order and compare with RViz:
-   - `get_pose`: should match the robot in RViz
-   - `rotate` with `0.5`: a small turn to the left
-   - `drive` with `0.3`: 30 cm forward. `-0.3` must be refused
-   - `go_to` to a free spot close to the robot
-   - `go_to` far away, then `stop` while it drives: the robot must stop
-   - `go_to` with `timeout_s: 3` to a far spot: should return timeout, and the goal must be canceled in RViz
-   - `save_place` with `test`, then `list_places`, then `go_to_place` with `test`
-   - `wait` with `2`
+   Test `stop`: start a far `go_to` in one terminal, then run `python3 call_tool.py stop`
+   in a second terminal. The robot must stop.
+   In the simulator, put `USE_SIM_TIME=true` in front of each command.
+
+   Optional, with a web UI: the MCP Inspector, which needs Node.js 18 or newer:
+   `npx @modelcontextprotocol/inspector python3 robot_mcp.py`
 3. Only after all of this works, start Claude (next section).
 
 ## Start Claude
@@ -104,6 +110,7 @@ The first time, `claude` asks you to log in. After that:
 | `.mcp.json` | registers the server for Claude Code in this folder |
 | `CLAUDE.md` | robot description and rules for Claude |
 | `.claude/settings.json` | allows the robot tools, denies `ros2 topic pub`, `ros2 lifecycle`, `kill`, ... |
+| `call_tool.py` | call one tool by hand, for testing |
 | `start.sh` | sources ROS and the workspace, starts `claude` here |
 | `places.json` | named places, created by `save_place` |
 | `COLCON_IGNORE` | keeps colcon out of this folder |
