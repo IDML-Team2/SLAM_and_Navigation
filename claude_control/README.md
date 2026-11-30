@@ -44,12 +44,55 @@ the robot must be localized in RViz. Keep a hand near the robot's power button o
    - `go_to` with `timeout_s: 3` to a far spot: should return timeout, and the goal must be canceled in RViz
    - `save_place` with `test`, then `list_places`, then `go_to_place` with `test`
    - `wait` with `2`
-3. Only after all of this works:
-   ```bash
-   ./start.sh          # real robot
-   ./start.sh --sim    # simulation
-   ```
-   Then run `/mcp` inside Claude and check that `robot` is connected.
+3. Only after all of this works, start Claude (next section).
+
+## Start Claude
+
+**Real robot.** Run each command in its own terminal:
+
+```bash
+# Jetson
+ros2 launch imdl_nav robot.launch.py
+# PC, terminal 1
+ros2 launch imdl_nav rviz.launch.py
+# PC, terminal 2 – robot is standing on the start mark
+ros2 launch imdl_nav navigation.launch.py map:=$HOME/maps/my_map.yaml
+# PC, terminal 3 – Claude
+cd claude_control
+./start.sh
+```
+
+**Simulation.** With the simulator running, inside the Docker container (`cd docker && ./run.sh`):
+
+```bash
+# terminal 1
+ros2 launch imdl_nav robot.launch.py sim:=true use_sim_time:=true
+# terminal 2
+ros2 launch imdl_nav rviz.launch.py use_sim_time:=true
+# terminal 3
+ros2 launch imdl_nav navigation.launch.py map:=$HOME/maps/sim_map.yaml use_sim_time:=true
+# terminal 4 – Claude
+cd /claude_control
+./start.sh --sim
+```
+
+`start.sh` sources ROS and the workspace, then starts `claude` in this folder.
+Claude Code then reads three files from here on its own:
+`.mcp.json` (starts `robot_mcp.py`), `CLAUDE.md` (rules) and `.claude/settings.json` (permissions).
+
+The first time, `claude` asks you to log in. After that:
+
+1. Type `/mcp`. `robot` must show as connected. If it doesn't, check `pip show mcp` and
+   that navigation is running.
+2. Give it a task, for example:
+   - `Where is the robot?`
+   - `Save this spot as "start".`
+   - `Drive 0.5 m forward, then turn left 90 degrees.`
+   - `Go to x=1.0, y=0.5, then come back to "start".`
+3. To stop the robot, type `stop`. Claude then calls the `stop()` tool.
+   If Claude doesn't react, press `Esc` to interrupt it and cancel the goal in RViz,
+   or lift the robot.
+4. To quit Claude, press `Ctrl-C` twice or type `/exit`.
 
 ## Files
 
