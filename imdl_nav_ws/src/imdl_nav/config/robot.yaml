@@ -50,10 +50,10 @@ camera:                     # RealSense; remove this section if no camera is mou
 robot:
   radius_cm: 17.1           # Create3 body: 34.2 cm diameter
   # Round body + camera nose in front (safety_margin_cm is added on top)
-  # (12-sided, radius 17; nose centered on the robot axis: x up to 27, y -5...5)
-  footprint_cm: [[27, -5], [27, 5], [15.7, 5], [14.7, 8.5], [8.5, 14.7], [0, 17],
-                 [-8.5, 14.7], [-14.7, 8.5], [-17, 0], [-14.7, -8.5], [-8.5, -14.7],
-                 [0, -17], [8.5, -14.7], [14.7, -8.5], [15.7, -5]]
+  # (12-sided, radius 16; nose centered on the robot axis: x up to 25, y -5...5)
+  footprint_cm: [[25, -5], [25, 5], [14.7, 5], [13.9, 8], [8, 13.9], [0, 16],
+                 [-8, 13.9], [-13.9, 8], [-16, 0], [-13.9, -8], [-8, -13.9],
+                 [0, -16], [8, -13.9], [13.9, -8], [14.7, -5]]
                             # OPTIONAL: outline of the robot, if parts stick out of the
                             # circle (e.g. a larger top plate). Corner points (x, y) in cm,
                             # going around the robot. If set, radius_cm is not used. Example:
