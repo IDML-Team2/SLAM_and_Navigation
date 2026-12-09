@@ -169,3 +169,24 @@ ros2 run imdl_nav save_on_complete --ros-args -p map:=~/maps/sim_map -p use_sim_
 # PC, terminal 5 – starts exploring right away
 ros2 launch explore_lite explore.launch.py use_sim_time:=true
 ```
+
+## Record camera images (rosbag, for training the cube detector)
+
+Color images only (the SD card writes ~25 MB/s, too slow for color + depth).
+One bag per scenario, 1–2 min each, new name for each bag.
+
+```bash
+# Jetson, terminal 1 – camera driver, color only
+ros2 launch realsense2_camera rs_launch.py \
+  rgb_camera.color_profile:=640x480x15 \
+  enable_depth:=false pointcloud.enable:=false
+# Jetson, terminal 2 – record (stop with Ctrl+C)
+mkdir -p ~/IMDL_Team2/bags
+ros2 bag record -o ~/IMDL_Team2/bags/bag_01_scatter_spin \
+  /camera/camera/color/image_raw /camera/camera/color/camera_info
+# Jetson, terminal 2 – check: image_raw count ≈ 15 × seconds recorded
+ros2 bag info ~/IMDL_Team2/bags/bag_01_scatter_spin
+```
+
+Check the topic name first: `ros2 topic list | grep color`. Keep at least 5 GB free
+on the Jetson (`df -h ~`): copy the bags to the PC and delete them on the Jetson.
