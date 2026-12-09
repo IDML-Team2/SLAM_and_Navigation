@@ -41,7 +41,7 @@ lidar:
 
 camera:                     # RealSense; remove this section if no camera is mounted
   frame: camera_link        # root frame of the RealSense driver (default 'camera_link')
-  x_cm: 16             # TODO measure: center of the camera in front of (+) / behind (-) the robot center
+  x_cm: 13            # TODO measure: center of the camera in front of (+) / behind (-) the robot center
   y_cm: -4.75              # left (+) / right (-) of the robot center. camera_link = left IR lens,
                             # 4.75 cm left of the housing center (D455); upside down (roll 180) -> right
   z_cm: 12.0                 # height of the camera (camera_link) above base_link
