@@ -72,17 +72,19 @@ def camera_tf(robot_config):
     z = camera['z_cm'] / 100.0
     yaw = math.radians(camera['yaw_deg'])
     pitch = math.radians(camera['pitch_deg'])   # ROS: positive pitch = nose down
+    roll = math.radians(camera.get('roll_deg', 0.0))
     frame = camera.get('frame', 'camera_link')
     return [
         LogInfo(msg=f'Camera ({frame}) mounted at x={x:.3f} m, y={y:.3f} m, z={z:.3f} m, '
-                    f'yaw={camera["yaw_deg"]} deg, pitch={camera["pitch_deg"]} deg (from robot.yaml)'),
+                    f'yaw={camera["yaw_deg"]} deg, pitch={camera["pitch_deg"]} deg, '
+                    f'roll={camera.get("roll_deg", 0.0)} deg (from robot.yaml)'),
         Node(
             package='tf2_ros',
             executable='static_transform_publisher',
             name='camera_tf',
             arguments=[
                 '--x', str(x), '--y', str(y), '--z', str(z),
-                '--yaw', str(yaw), '--pitch', str(pitch), '--roll', '0.0',
+                '--yaw', str(yaw), '--pitch', str(pitch), '--roll', str(roll),
                 '--frame-id', 'base_link', '--child-frame-id', frame,
             ],
         ),
