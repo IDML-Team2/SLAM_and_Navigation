@@ -92,6 +92,31 @@ ros2 topic pub --once /explore/resume std_msgs/Bool "data: true"    # continue
 Parameters (e.g. `min_frontier_size`, `return_to_init`):
 `src/m-explore-ros2/explore/config/params.yaml`.
 
+## Camera (RealSense) in the costmap
+
+The costmap's `camera_layer` (`config/nav2.yaml`) reads `/cube_positions/local_cloud`.
+That topic comes from the cube detector in the `perception-and-navigation` repo, not
+from the camera driver. So both must run, in addition to `robot.launch.py`
+(which also publishes the TF `base_link -> camera_link`).
+
+```bash
+# Jetson, terminal 2 – camera driver (640x360: smaller minimum depth)
+ros2 launch realsense2_camera rs_launch.py \
+  enable_color:=true enable_depth:=true \
+  align_depth.enable:=true enable_sync:=true pointcloud.enable:=false \
+  depth_module.depth_profile:=640x360x30
+# Jetson, terminal 3 – cube detector, publishes /cube_positions/local_cloud
+cd ~/perception-and-navigation
+python3 cube_vision/pc_cube_detector.py
+```
+
+Check: `ros2 topic hz /cube_positions/local_cloud`. Then add a PointCloud2 display for
+that topic in RViz, and check that the points show up in the local costmap.
+
+To put every obstacle the camera sees in the costmap (not only cubes), start the driver
+with `pointcloud.enable:=true` and set `topic: /camera/camera/depth/color/points`
+under `camera:` in both costmaps in `config/nav2.yaml`.
+
 ## Simulation
 
 Everything runs on the PC, no Jetson. The simulator must publish `/clock`,
