@@ -3,6 +3,15 @@
 Our setup: namespace `/Robi2`, `ROS_DOMAIN_ID=2` (Create3, Jetson and PC).
 Full explanations: [TUTORIAL_SLAM_NAVIGATION.md](../TUTORIAL_SLAM_NAVIGATION.md).
 
+## Drive the robot manually
+
+```bash
+# PC (Docker) or Jetson – keyboard control, keys are shown in the terminal
+ros2 run teleop_twist_keyboard teleop_twist_keyboard --ros-args -r cmd_vel:=/Robi2/cmd_vel
+```
+
+The terminal must have focus for the keys to work. `k` stops, `Ctrl+C` quits.
+
 ## Start Docker on the PC
 
 Run this in **every** PC terminal. The first one starts the container, the
