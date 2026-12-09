@@ -8,7 +8,8 @@ Starts:
     odom_to_tf         odometry as TF             <namespace>/odom -> TF odom -> base_link
     lidar_tf           where the lidar is mounted TF base_link -> laser (static)
     camera_tf          where the camera is mounted TF base_link -> camera_link (static,
-                       only if robot.yaml has a 'camera' section)
+                       only if robot.yaml has a 'camera' section; adjustable live
+                       with rqt_reconfigure)
 
 Started on its own for navigation, and included by mapping.launch.py for mapping.
 
@@ -59,34 +60,25 @@ def lidar_tf(robot_config):
 
 
 def camera_tf(robot_config):
-    """Fixed transform base_link -> camera frame, if robot.yaml has a 'camera' section.
+    """Transform base_link -> camera frame, if robot.yaml has a 'camera' section.
 
-    The RealSense driver publishes the frames inside the camera
-    (camera_link -> camera_depth_optical_frame, ...) itself.
+    Published by our camera_tf node: its values are ROS parameters that can be
+    changed live (rqt_reconfigure or ros2 param set). The RealSense driver
+    publishes the frames inside the camera (camera_link -> ..._optical_frame) itself.
     """
     camera = robot_config.get('camera')
     if not camera:
         return [LogInfo(msg='No camera section in robot.yaml: no camera TF published')]
-    x = camera['x_cm'] / 100.0
-    y = camera['y_cm'] / 100.0
-    z = camera['z_cm'] / 100.0
-    yaw = math.radians(camera['yaw_deg'])
-    pitch = math.radians(camera['pitch_deg'])   # ROS: positive pitch = nose down
-    roll = math.radians(camera.get('roll_deg', 0.0))
-    frame = camera.get('frame', 'camera_link')
+    params = {'frame': camera.get('frame', 'camera_link')}
+    for name in ('x_cm', 'y_cm', 'z_cm', 'yaw_deg', 'pitch_deg', 'roll_deg'):
+        params[name] = float(camera.get(name, 0.0))
     return [
-        LogInfo(msg=f'Camera ({frame}) mounted at x={x:.3f} m, y={y:.3f} m, z={z:.3f} m, '
-                    f'yaw={camera["yaw_deg"]} deg, pitch={camera["pitch_deg"]} deg, '
-                    f'roll={camera.get("roll_deg", 0.0)} deg (from robot.yaml)'),
         Node(
-            package='tf2_ros',
-            executable='static_transform_publisher',
+            package='imdl_nav',
+            executable='camera_tf',
             name='camera_tf',
-            arguments=[
-                '--x', str(x), '--y', str(y), '--z', str(z),
-                '--yaw', str(yaw), '--pitch', str(pitch), '--roll', str(roll),
-                '--frame-id', 'base_link', '--child-frame-id', frame,
-            ],
+            parameters=[params],
+            output='screen',
         ),
     ]
 
