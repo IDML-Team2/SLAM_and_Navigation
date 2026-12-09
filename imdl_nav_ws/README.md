@@ -190,3 +190,22 @@ ros2 bag info ~/IMDL_Team2/bags/bag_01_scatter_spin
 
 Check the topic name first: `ros2 topic list | grep color`. Keep at least 5 GB free
 on the Jetson (`df -h ~`): copy the bags to the PC and delete them on the Jetson.
+
+Bags to record (rearrange the cubes before each one; drive slowly, with teleop so no
+hands/feet are in the picture):
+
+| Bag | What to record |
+| --- | --- |
+| `bag_01_scatter_spin` | all 4 cubes scattered, turn in place from the center and from the corners |
+| `bag_02_approach` | drive up to each cube, from ~1.5–2 m down to ~10 cm in front of the camera |
+| `bag_03_blue_obstacle` | blue cube next to, in front of and behind the blue obstacle |
+| `bag_04_blue_obstacle_2` | same as bag_03, different layout (**validation**) |
+| `bag_05_occluded` | cubes partly hidden behind the other obstacles |
+| `bag_06_edges_close` | cubes cut off at the image edge (especially the bottom) and very close |
+| `bag_07_rotated_touching` | cubes rotated (corner facing the camera) and touching each other |
+| `bag_08_no_cubes` | only obstacles, no cubes (negative examples) |
+| `bag_09_light` | different lighting: lights on/off, window, shadows |
+| `bag_10_mixed` | everything mixed, free driving (**validation**) |
+
+Bags 04 and 10 are kept for validation (whole bags, not single frames), the rest for
+training. If the camera can see over the arena walls, also face outwards in some bags.
