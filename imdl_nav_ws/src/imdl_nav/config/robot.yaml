@@ -50,7 +50,7 @@ camera:                     # RealSense; remove this section if no camera is mou
   roll_deg: 180.0           # rotation about the viewing axis: 180 = mounted upside down
 
 robot:
-  radius_cm: 17.1           # Create3 body: 34.2 cm diameter
+  radius_cm: 16           # Create3 body: 34.2 cm diameter
   # Round body + camera nose in front (safety_margin_cm is added on top)
   # (12-sided, radius 16; nose centered on the robot axis: x up to 23, y -5...5)
   # footprint_cm: [[23, -5], [23, 5], [14.7, 5], [13.9, 8], [8, 13.9], [0, 16],
