@@ -7,6 +7,9 @@ Starts:
     scan_restamper     fix time stamps            /scan_raw -> /scan
     odom_to_tf         odometry as TF             <namespace>/odom -> TF odom -> base_link
     lidar_tf           where the lidar is mounted TF base_link -> laser (static)
+    camera_tf          where the camera is mounted TF base_link -> camera_link (static,
+                       only if robot.yaml has a 'camera' section; adjustable live
+                       with rqt_reconfigure)
 
 Started on its own for navigation, and included by mapping.launch.py for mapping.
 
@@ -21,6 +24,7 @@ import yaml
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, LogInfo, OpaqueFunction
+from launch.conditions import UnlessCondition
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
@@ -32,28 +36,16 @@ def read_namespace(context, robot_config):
     return '/' + namespace.strip().strip('/')
 
 
-def robot_nodes(context):
-    with open(LaunchConfiguration('robot_config').perform(context)) as f:
-        robot_config = yaml.safe_load(f)
-    namespace = read_namespace(context, robot_config)
+def lidar_tf(robot_config):
+    """Fixed transform base_link -> laser (frame of the sllidar driver)."""
     lidar = robot_config['lidar']
     x = lidar['x_cm'] / 100.0
     y = lidar['y_cm'] / 100.0
     z = lidar['z_cm'] / 100.0
     yaw = math.radians(lidar['yaw_deg'])
-
     return [
-        LogInfo(msg=f'Robot namespace: {namespace} (odometry from {namespace}/odom)'),
         LogInfo(msg=f'Lidar mounted at x={x:.3f} m, y={y:.3f} m, z={z:.3f} m, '
                     f'yaw={lidar["yaw_deg"]} deg (from robot.yaml)'),
-        Node(
-            package='imdl_nav',
-            executable='odom_to_tf',
-            name='odom_to_tf',
-            parameters=[{'odom_topic': namespace + '/odom'}],
-            output='screen',
-        ),
-        # Fixed transform base_link -> laser
         Node(
             package='tf2_ros',
             executable='static_transform_publisher',
@@ -64,6 +56,50 @@ def robot_nodes(context):
                 '--frame-id', 'base_link', '--child-frame-id', 'laser',
             ],
         ),
+    ]
+
+
+def camera_tf(robot_config):
+    """Transform base_link -> camera frame, if robot.yaml has a 'camera' section.
+
+    Published by our camera_tf node: its values are ROS parameters that can be
+    changed live (rqt_reconfigure or ros2 param set). The RealSense driver
+    publishes the frames inside the camera (camera_link -> ..._optical_frame) itself.
+    """
+    camera = robot_config.get('camera')
+    if not camera:
+        return [LogInfo(msg='No camera section in robot.yaml: no camera TF published')]
+    params = {'frame': camera.get('frame', 'camera_link')}
+    for name in ('x_cm', 'y_cm', 'z_cm', 'yaw_deg', 'pitch_deg', 'roll_deg'):
+        params[name] = float(camera.get(name, 0.0))
+    return [
+        Node(
+            package='imdl_nav',
+            executable='camera_tf',
+            name='camera_tf',
+            parameters=[params],
+            output='screen',
+        ),
+    ]
+
+
+def robot_nodes(context):
+    with open(LaunchConfiguration('robot_config').perform(context)) as f:
+        robot_config = yaml.safe_load(f)
+    namespace = read_namespace(context, robot_config)
+
+    return [
+        LogInfo(msg=f'Robot namespace: {namespace} (odometry from {namespace}/odom)'),
+        Node(
+            package='imdl_nav',
+            executable='odom_to_tf',
+            name='odom_to_tf',
+            parameters=[{'odom_topic': namespace + '/odom',
+                         'use_sim_time': LaunchConfiguration('use_sim_time')}],
+            output='screen',
+        ),
+        *lidar_tf(robot_config),
+        *camera_tf(robot_config),
     ]
 
 
@@ -83,6 +119,12 @@ def generate_launch_description():
         DeclareLaunchArgument(
             'robot_config', default_value=os.path.join(share, 'config', 'robot.yaml'),
             description='Robot geometry file (lidar position, robot size).'),
+        DeclareLaunchArgument(
+            'sim', default_value='false',
+            description='Simulator: skip the lidar driver and scan_restamper (the sim publishes /scan).'),
+        DeclareLaunchArgument(
+            'use_sim_time', default_value='false',
+            description='Use the simulator clock (/clock).'),
 
         # Lidar driver. It actually publishes on "scan"; the remapping
         # redirects that to /scan_raw.
@@ -100,6 +142,7 @@ def generate_launch_description():
             }],
             remappings=[('scan', '/scan_raw')],
             output='screen',
+            condition=UnlessCondition(LaunchConfiguration('sim')),
         ),
 
         Node(
@@ -107,6 +150,7 @@ def generate_launch_description():
             executable='scan_restamper',
             name='scan_restamper',
             output='screen',
+            condition=UnlessCondition(LaunchConfiguration('sim')),
         ),
 
         OpaqueFunction(function=robot_nodes),

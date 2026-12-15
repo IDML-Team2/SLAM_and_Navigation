@@ -78,7 +78,7 @@ global_costmap:
       publish_frequency: 1.0
       track_unknown_space: false
       transform_tolerance: 0.5
-      plugins: [static_layer, obstacle_layer, inflation_layer]
+      plugins: [static_layer, obstacle_layer, camera_layer, inflation_layer]
       static_layer:              # the saved map
         plugin: nav2_costmap_2d::StaticLayer
         map_subscribe_transient_local: true
@@ -94,6 +94,18 @@ global_costmap:
           obstacle_max_range: 2.5
           raytrace_max_range: 3.0
           # obstacle_min_range, raytrace_min_range: set from robot.yaml (lidar.ignore_closer_than_cm)
+      camera_layer:              # what the camera currently sees; own layer, so lidar
+        plugin: nav2_costmap_2d::ObstacleLayer   # beams can't clear low obstacles below the lidar
+        observation_sources: camera
+        camera:                  # RealSense point cloud
+          topic: /cube_positions/local_cloud  # TODO: check with: ros2 topic list | grep points
+          data_type: PointCloud2
+          marking: true
+          clearing: true
+          min_obstacle_height: 0.01  # ignore the floor
+          max_obstacle_height: 1.0
+          obstacle_max_range: 2.0
+          raytrace_max_range: 2.5
       inflation_layer:           # safety margin around obstacles
         plugin: nav2_costmap_2d::InflationLayer
         # inflation_radius, cost_scaling_factor: set from robot.yaml (section navigation)
@@ -117,7 +129,7 @@ local_costmap:
       update_frequency: 12.0
       publish_frequency: 5.0
       transform_tolerance: 0.5
-      plugins: [obstacle_layer, inflation_layer]
+      plugins: [obstacle_layer, camera_layer, inflation_layer]
       obstacle_layer:
         plugin: nav2_costmap_2d::ObstacleLayer
         observation_sources: scan
@@ -130,6 +142,18 @@ local_costmap:
           obstacle_max_range: 2.5
           raytrace_max_range: 3.0
           # obstacle_min_range, raytrace_min_range: set from robot.yaml (lidar.ignore_closer_than_cm)
+      camera_layer:              # see global_costmap
+        plugin: nav2_costmap_2d::ObstacleLayer
+        observation_sources: camera
+        camera:
+          topic: /cube_positions/local_cloud    # TODO: check with: ros2 topic list | grep points
+          data_type: PointCloud2
+          marking: true
+          clearing: true
+          min_obstacle_height: 0.01
+          max_obstacle_height: 1.0
+          obstacle_max_range: 2.0
+          raytrace_max_range: 2.5
       inflation_layer:
         plugin: nav2_costmap_2d::InflationLayer
         # inflation_radius, cost_scaling_factor: set from robot.yaml (section navigation)
@@ -178,7 +202,6 @@ controller_server:
       plugin: nav2_controller::SimpleProgressChecker
       required_movement_radius: 0.10
       movement_time_allowance: 15.0
-
     # When is the goal reached?
     goal_checker_plugins: [general_goal_checker]
     general_goal_checker:

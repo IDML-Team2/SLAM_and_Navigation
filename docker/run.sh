@@ -41,5 +41,6 @@ exec docker run -it --rm --name "${CONTAINER}" \
     "${GPU_ARGS[@]}" \
     -v "${NAV_WS_DIR}":/nav_ws \
     -v "${MAPS_DIR}":/root/maps \
+    -v "${SCRIPT_DIR}/../claude_control":/claude_control \
     -v "${SCRIPT_DIR}/bashrc_ros.sh":/etc/imdl_bashrc.sh:ro \
     "${IMAGE}" bash

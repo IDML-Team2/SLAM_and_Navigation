@@ -1,0 +1,1 @@
+dd if=/dev/zero of=~/test bs=1M count=500 oflag=direct && rm ~/test

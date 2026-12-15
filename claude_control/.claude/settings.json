@@ -1,0 +1,16 @@
+{
+  "enableAllProjectMcpServers": true,
+  "permissions": {
+    "allow": [
+      "mcp__robot"
+    ],
+    "deny": [
+      "Bash(ros2 topic pub:*)",
+      "Bash(ros2 lifecycle:*)",
+      "Bash(ros2 action send_goal:*)",
+      "Bash(kill:*)",
+      "Bash(pkill:*)",
+      "Bash(killall:*)"
+    ]
+  }
+}

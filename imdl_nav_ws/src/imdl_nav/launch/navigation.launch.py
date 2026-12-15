@@ -4,6 +4,13 @@
 
 Requires robot.launch.py running on the Jetson (NOT mapping.launch.py).
 
+Navigate while mapping (e.g. for explore_lite):
+
+    ros2 launch imdl_nav navigation.launch.py slam:=true
+
+Requires mapping.launch.py instead: slam_toolbox provides /map and TF map -> odom,
+so map_server and amcl are not started (map:= and initial_* are ignored).
+
 Starts:
     map_server          map from disk                    -> /map
     amcl                localization                     -> TF map -> odom, /amcl_pose
@@ -97,6 +104,8 @@ def nodes(context):
     to_smoother = odom + [('cmd_vel', 'cmd_vel_nav')]
     smoother = odom + [('cmd_vel', 'cmd_vel_nav'), ('cmd_vel_smoothed', namespace + '/cmd_vel')]
     behavior_tree = os.path.join(share, 'behavior_trees', 'navigate.xml')
+    use_sim_time = LaunchConfiguration('use_sim_time').perform(context) == 'true'
+    sim_time = {'use_sim_time': use_sim_time}
 
     initial_pose = {
         'initial_pose.x': float(LaunchConfiguration('initial_x').perform(context)),
@@ -106,39 +115,51 @@ def nodes(context):
             float(LaunchConfiguration('initial_yaw').perform(context))),
     }
 
+    slam = LaunchConfiguration('slam').perform(context) == 'true'
+
     lifecycle_nodes = [
         'map_server', 'amcl', 'planner_server', 'controller_server',
         'behavior_server', 'velocity_smoother', 'bt_navigator',
     ]
 
+    # With SLAM, slam_toolbox provides /map and TF map -> odom instead.
+    localization = [
+        Node(package='nav2_map_server', executable='map_server', name='map_server',
+             parameters=[params, {'yaml_filename': LaunchConfiguration('map')}, sim_time],
+             output='screen'),
+        Node(package='nav2_amcl', executable='amcl', name='amcl',
+             parameters=[params, initial_pose, sim_time],
+             output='screen'),
+    ]
+    if slam:
+        lifecycle_nodes = lifecycle_nodes[2:]
+        localization = []
+
     return [
         LogInfo(msg=f'Robot namespace: {namespace} (odometry {namespace}/odom, '
                     f'commands {namespace}/cmd_vel)'),
         LogInfo(msg=summary),
-        Node(package='nav2_map_server', executable='map_server', name='map_server',
-             parameters=[params, {'yaml_filename': LaunchConfiguration('map')}],
-             output='screen'),
-        Node(package='nav2_amcl', executable='amcl', name='amcl',
-             parameters=[params, initial_pose],
-             output='screen'),
+        LogInfo(msg='Mode: SLAM (map and localization from slam_toolbox)' if slam
+                else 'Mode: saved map (map_server + amcl)'),
+        *localization,
         Node(package='nav2_planner', executable='planner_server', name='planner_server',
-             parameters=[params],
+             parameters=[params, sim_time],
              output='screen'),
         Node(package='nav2_controller', executable='controller_server', name='controller_server',
-             parameters=[params], remappings=to_smoother,
+             parameters=[params, sim_time], remappings=to_smoother,
              output='screen'),
         Node(package='nav2_behaviors', executable='behavior_server', name='behavior_server',
-             parameters=[params], remappings=to_smoother,
+             parameters=[params, sim_time], remappings=to_smoother,
              output='screen'),
         Node(package='nav2_velocity_smoother', executable='velocity_smoother', name='velocity_smoother',
-             parameters=[params], remappings=smoother,
+             parameters=[params, sim_time], remappings=smoother,
              output='screen'),
         Node(package='nav2_bt_navigator', executable='bt_navigator', name='bt_navigator',
-             parameters=[params, {'default_nav_to_pose_bt_xml': behavior_tree}], remappings=odom,
-             output='screen'),
+             parameters=[params, {'default_nav_to_pose_bt_xml': behavior_tree}, sim_time],
+             remappings=odom, output='screen'),
         Node(package='nav2_lifecycle_manager', executable='lifecycle_manager',
              name='lifecycle_manager_navigation',
-             parameters=[{'use_sim_time': False, 'autostart': True,
+             parameters=[{'use_sim_time': use_sim_time, 'autostart': True,
                           'node_names': lifecycle_nodes}],
              output='screen'),
     ]
@@ -162,5 +183,11 @@ def generate_launch_description():
             'initial_y', default_value='0.0', description='Start position y (m).'),
         DeclareLaunchArgument(
             'initial_yaw', default_value='0.0', description='Start heading (degrees).'),
+        DeclareLaunchArgument(
+            'use_sim_time', default_value='false', description='Use the simulator clock (/clock).'),
+        DeclareLaunchArgument(
+            'slam', default_value='false',
+            description='true: map and localization from slam_toolbox (mapping.launch.py), '
+                        'no map_server/amcl.'),
         OpaqueFunction(function=nodes),
     ])
